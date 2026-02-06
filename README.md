@@ -1,53 +1,83 @@
-# URL Shortener (Node.js)
+# URL Shortener (TypeScript + SQLite)
 
-This repository implements a simple URL shortener in Node.js with full test coverage.
+A URL shortener service built with Express, TypeScript, and SQLite. Includes unit/integration tests, structured logging (Pino), and Prometheus metrics.
 
-Features:
+## Features
 - Express-based HTTP API
-- Short ID generation (nanoid)
-- In-memory JSON-backed store (simple persistence to file)
+- SQLite storage via `better-sqlite3`
+- Short ID generation
 - Input validation
-- Unit and integration tests (Jest + Supertest)
-- .gitignore and npm scripts
+- Pino HTTP logging
+- Prometheus metrics at `/metrics`
+- Unit + integration tests (Jest + Supertest)
+- Dockerfile and .dockerignore
 
-API
-- POST /shorten
-  - body: { "url": "https://example.com" }
-  - response: { "id": "abc123", "shortUrl": "http://localhost:3000/abc123", "url": "https://example.com" }
-- GET /:id
+## API
+- `POST /shorten`
+  - body: `{ "url": "https://example.com" }`
+  - response: `{ "id": "abc123", "shortUrl": "http://localhost:3000/abc123", "url": "https://example.com" }`
+- `GET /:id`
   - redirects (302) to original URL or 404 if not found
+- `GET /metrics`
+  - Prometheus metrics
 
-Quick start
-1. npm install
-2. npm test
-3. npm start
-4. POST /shorten to create a short URL, GET /:id to follow it.
+## Quick Start (Local)
+```bash
+npm install
+npm test
+npm start
+```
 
-Project layout (will be created):
-- package.json
-- .gitignore
-- src/
-  - index.js
-  - store.js
-  - routes.js
-  - validators.js
-- tests/
-  - unit/
-  - integration/
-- data/
-  - urls.json
+## Docker
+```bash
+docker build -t url-shortner .
+docker run --rm -p 3000:3000 url-shortner
+```
 
-Todo checklist
-- [x] Analyze requirements
-- [ ] Set up project structure and files
-- [ ] Initialize package.json and install dependencies
-- [ ] Implement Express server and routes
-- [ ] Implement storage layer (file-backed JSON)
-- [ ] Add input validation and error handling
-- [ ] Add unit tests (Jest) for utilities
-- [ ] Add integration tests (Supertest) for API
-- [ ] Add .gitignore
-- [ ] Verify tests pass and document run instructions
+## Testing Endpoints
+### PowerShell
+```powershell
+Invoke-RestMethod -Method Post `
+  -Uri "http://localhost:3000/shorten" `
+  -ContentType "application/json" `
+  -Body '{ "url": "https://example.com" }'
+```
 
-Notes
-- I will create files step-by-step. Confirm this README and checklist, then I will create the project files (package.json, source files, tests, .gitignore) in subsequent steps.
+### WSL/Linux
+```bash
+curl -i -X POST "http://localhost:3000/shorten" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://example.com"}'
+```
+
+### Metrics
+```bash
+curl http://localhost:3000/metrics
+```
+
+## Project Layout
+```
+src/
+  constants.ts
+  db.ts
+  index.ts
+  routes.ts
+  interfaces/
+    database.ts
+  models/
+    url-record.ts
+  utils/
+    id.ts
+    logger.ts
+    metrics.ts
+    validation.ts
+tests/
+  unit/
+  integration/
+```
+
+## Configuration
+- `PORT` (default: 3000)
+- `DB_FILE` (default: `data/urls.db`)
+- `BASE_URL` (optional, used for short URL generation)
+- `LOG_LEVEL` (default: `info`)
